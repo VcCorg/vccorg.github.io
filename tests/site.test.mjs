@@ -254,3 +254,12 @@ test("the releases page says no build was reported until keelyard reports one", 
     for (const p of status.platforms) assert.ok(html.includes(`data-platform="${p.id}"`), p.id);
   }
 });
+
+test("the releases page lists prerequisites and install notes for each platform", () => {
+  const html = read(closed, "releases/index.html");
+  assert.match(html, /<section[^>]+id="prerequisites"/);
+  assert.match(html, /<section[^>]+id="install"/);
+  for (const id of ["install-macos", "install-windows", "install-after"]) assert.match(html, new RegExp(`id="${id}"`), id);
+  // The installers are private until the public alpha, so the page links to none.
+  assert.ok(!/href="[^"]*\.(dmg|exe)"/.test(html));
+});
