@@ -4,6 +4,7 @@ import Waitlist from "../components/Waitlist.astro";
 import { GROUPS } from "../data/integrations";
 import { CAPABILITIES } from "../data/capabilities";
 import { USE_CASES } from "../data/useCases";
+import { PREREQUISITES } from "../data/releases";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
@@ -116,6 +117,27 @@ const faqs = [
         <li>A test mode that runs end to end with no keys at all</li>
         <li>Open source core under Apache 2.0</li>
       </ul>
+    </div>
+  </section>
+
+  <section class="section soft" id="before-you-install" aria-labelledby="install-title">
+    <div class="wrap">
+      <h2 id="install-title">Before you install</h2>
+      <div class="grid three">
+        {PREREQUISITES.map((pre) => (
+          <div class="card">
+            <h3 class="h3">{pre.name}</h3>
+            <p class="muted small">{pre.detail}</p>
+            <ul class="small">
+              {pre.items.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="small muted">
+        The current builds aren't signed yet, so the first launch takes one extra step on macOS and Windows.
+        <a href={`${base}releases/#install`}>See the install notes</a>.
+      </p>
     </div>
   </section>
 

@@ -262,4 +262,7 @@ test("the releases page lists prerequisites and install notes for each platform"
   for (const id of ["install-macos", "install-windows", "install-after"]) assert.match(html, new RegExp(`id="${id}"`), id);
   // The installers are private until the public alpha, so the page links to none.
   assert.ok(!/href="[^"]*\.(dmg|exe)"/.test(html));
+  const home = read(closed, "index.html");
+  assert.match(home, /<section[^>]+id="before-you-install"/);
+  assert.match(home, /href="\/releases\/#install"/);
 });
