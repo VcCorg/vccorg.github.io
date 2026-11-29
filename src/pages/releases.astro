@@ -1,0 +1,82 @@
+---
+import Base from "../layouts/Base.astro";
+import { BUILD, FIRST_RELEASE, PHASES } from "../data/releases";
+
+const reported = BUILD.reported_at
+  ? new Date(`${BUILD.reported_at}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  : null;
+const ms = (n: number | null) => (n == null ? "–" : n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${n} ms`);
+---
+<Base title="Releases" description="Keel's launch plan, what the first release contains, and the status of the latest nightly build.">
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Releases</span>
+      <h1>Launch plan and releases</h1>
+      <p class="lede">
+        The first release is the context layer: the context builder and context manager, working in VS Code and
+        Google Antigravity, with GitHub next. Everything else Keel can do stays switched off until it is ready.
+      </p>
+    </div>
+  </section>
+
+  <section class="section soft" id="build" aria-labelledby="build-title">
+    <div class="wrap">
+      <h2 id="build-title">Latest nightly build</h2>
+      {reported && BUILD.platforms.length > 0 ? (
+        <>
+          <p class="muted">
+            Built <time datetime={BUILD.reported_at}>{reported}</time>{BUILD.commit && <> at <code>{BUILD.commit}</code></>}.
+            Each platform's desktop app is packaged, started and checked end to end every night.
+          </p>
+          <div class="grid two">
+            {BUILD.platforms.map((p) => (
+              <div class="card" data-platform={p.id}>
+                <h3 class="h3">{p.name}</h3>
+                <p>
+                  <span class={`badge ${p.build === "pass" && p.checks === "pass" ? "available" : "planned"}`}>
+                    {p.build === "pass" ? (p.checks === "pass" ? "Passing" : "Checks failing") : "Build failing"}
+                  </span>
+                </p>
+                <p class="muted small">Cold start {ms(p.cold_start_ms)} · Page data {ms(p.navigation_p50_ms)} (median)</p>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p class="notice">No nightly build has been reported here yet. The first one appears after the next nightly run.</p>
+      )}
+    </div>
+  </section>
+
+  <section class="section" id="first-release" aria-labelledby="first-release-title">
+    <div class="wrap">
+      <h2 id="first-release-title">What the first release contains</h2>
+      <div class="grid three">
+        {FIRST_RELEASE.map((item) => (
+          <div class="card">
+            <h3 class="h3">{item.name}</h3>
+            <p><span class={`badge ${item.status}`}>{item.status === "available" ? "In Keel today" : "Planned"}</span></p>
+            <p class="muted small">{item.detail}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section soft" id="plan" aria-labelledby="plan-title">
+    <div class="wrap">
+      <h2 id="plan-title">Launch plan</h2>
+      <p class="muted">Each phase ends at a checkpoint. Dates move if a checkpoint isn't met; checkpoints don't get skipped.</p>
+      <ol class="grid two">
+        {PHASES.map((ph) => (
+          <li class="card" id={ph.id}>
+            <span class="eyebrow small">{ph.when}</span>
+            <h3 class="h3">{ph.name}</h3>
+            <p class="muted small">{ph.goal}</p>
+            <p class="small"><strong>Checkpoint:</strong> {ph.gate}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</Base>

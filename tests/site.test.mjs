@@ -58,7 +58,7 @@ test("a custom-domain build resolves and points canonical URLs at the domain", (
 
 test("nothing is loaded from another site: no third-party scripts, styles, fonts or images", () => {
   for (const dir of [closed, open]) {
-    for (const file of ["index.html", "capabilities/index.html", "use-cases/index.html", "privacy/index.html", "404.html"]) {
+    for (const file of ["index.html", "capabilities/index.html", "use-cases/index.html", "releases/index.html", "privacy/index.html", "404.html"]) {
       const html = read(dir, file);
       for (const { attr, value } of references(html)) {
         if (attr === "src") assert.ok(!/^(https?:)?\/\//.test(value), `${file}: ${value}`);
@@ -242,4 +242,15 @@ test("verified means every surface a feature offers ran and passed, and nothing 
   const count = CAPABILITIES.flatMap((c) => c.features).filter((f) => f.verified).length;
   assert.match(html, new RegExp(`${count} of ${CAPABILITIES.flatMap((c) => c.features).length} features carry it`));
   assert.match(html, new RegExp(`<time datetime="${STATUS.verified_at}"`));
+});
+
+test("the releases page says no build was reported until keelyard reports one", () => {
+  const status = JSON.parse(fs.readFileSync(path.join(root, "src/data/build-status.json"), "utf8"));
+  const html = read(closed, "releases/index.html");
+  if (!status.reported_at) {
+    assert.match(html, /No nightly build has been reported here yet/);
+    assert.ok(!html.includes("data-platform="));
+  } else {
+    for (const p of status.platforms) assert.ok(html.includes(`data-platform="${p.id}"`), p.id);
+  }
 });
