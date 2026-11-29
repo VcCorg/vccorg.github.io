@@ -150,7 +150,7 @@ code { font: .9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; 
 .eyebrow.small { font-size: .75rem; margin-bottom: .5rem; }
 a.chip { color: var(--fg); text-decoration: none; padding: .35rem .85rem; }
 a.chip:hover { border-color: var(--accent); }
-.card ol { padding-left: 1.2rem; color: var(--fg-muted); }
-.card ol li { margin-bottom: .3rem; }
+.card ol, .card ul { padding-left: 1.2rem; color: var(--fg-muted); }
+.card ol li, .card ul li { margin-bottom: .3rem; }
 section[id] { scroll-margin-top: 1rem; }
 .section:not(.soft) + .section:not(.soft) { border-top: 1px solid var(--line); }

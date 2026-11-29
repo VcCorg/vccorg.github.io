@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { BUILD, FIRST_RELEASE, PHASES } from "../data/releases";
+import { BUILD, FIRST_RELEASE, INSTALL_NOTES, PHASES, PREREQUISITES } from "../data/releases";
 
 const reported = BUILD.reported_at
   ? new Date(`${BUILD.reported_at}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
@@ -57,6 +57,43 @@ const ms = (n: number | null) => (n == null ? "–" : n >= 1000 ? `${(n / 1000).
             <h3 class="h3">{item.name}</h3>
             <p><span class={`badge ${item.status}`}>{item.status === "available" ? "In Keel today" : "Planned"}</span></p>
             <p class="muted small">{item.detail}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section soft" id="prerequisites" aria-labelledby="prerequisites-title">
+    <div class="wrap">
+      <h2 id="prerequisites-title">Before you install</h2>
+      <div class="grid three">
+        {PREREQUISITES.map((pre) => (
+          <div class="card">
+            <h3 class="h3">{pre.name}</h3>
+            <p class="muted small">{pre.detail}</p>
+            <ul class="small">
+              {pre.items.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <h2 id="install-title">Installing</h2>
+      <p class="notice">
+        Installers aren't public yet. They go public with the code at the public alpha, and signed installers
+        arrive with version 1.0, which removes the first-launch steps below.
+      </p>
+      <div class="grid three">
+        {INSTALL_NOTES.map((note) => (
+          <div class="card" id={note.id}>
+            <h3 class="h3">{note.name}</h3>
+            <ol class="small">
+              {note.steps.map((step) => <li>{step}</li>)}
+            </ol>
           </div>
         ))}
       </div>
