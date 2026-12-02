@@ -1,0 +1,153 @@
+---
+/*
+ * Checked against keelyard: docs/CONTEXT_MCP.md, agentic-cli/src/agentic_cli/context/server.py,
+ * agentic-cli/src/agentic_cli/commands/mcp.py (`keel mcp serve`), docs/CONTEXT_INTAKE.md (targets),
+ * dashboard/backend/run_desktop.py (multi-call `keel-backend cli`), desktop/package.json (resources/backend).
+ */
+import Docs from "../../layouts/Docs.astro";
+import Status from "../../components/Status.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+
+const vscodeMac = `{
+  "servers": {
+    "keel": {
+      "type": "stdio",
+      "command": "/Applications/Keel.app/Contents/Resources/backend/keel-backend",
+      "args": ["cli", "mcp", "serve", "--client", "vscode"]
+    }
+  }
+}`;
+const vscodeWin = `{
+  "servers": {
+    "keel": {
+      "type": "stdio",
+      "command": "C:\\\\Users\\\\YOU\\\\AppData\\\\Local\\\\Programs\\\\Keel\\\\resources\\\\backend\\\\keel-backend.exe",
+      "args": ["cli", "mcp", "serve", "--client", "vscode"]
+    }
+  }
+}`;
+const antigravity = `{
+  "mcpServers": {
+    "keel": {
+      "command": "/Applications/Keel.app/Contents/Resources/backend/keel-backend",
+      "args": ["cli", "mcp", "serve", "--client", "antigravity"]
+    }
+  }
+}`;
+const onPath = `{ "command": "keel", "args": ["mcp", "serve"] }`;
+const tools = [
+  ["session_start", "Opens a session for your editor and workspace, and lists the context available to it."],
+  ["intake_draft", "Turns your request into a brief and lists what the agent would otherwise have to guess."],
+  ["intake_confirm", "Records that a named person approved the brief."],
+  ["context_get", "Reads one piece of context, such as domain://billing/setup.md."],
+  ["context_search", "Searches a domain's context, or a search index you built."],
+  ["report_outcome", "Ends the session as completed, partial, failed or abandoned, with the commit it produced."],
+];
+---
+<Docs slug="editors" title="Connect your editor" description="Connect VS Code with GitHub Copilot or Google Antigravity to Keel's context server, so every read your agent makes is recorded.">
+  <p class="lede">
+    Keel reaches your editor's agent in two ways. The context server answers the agent's requests and records each
+    one. Brief files put a confirmed brief where the agent already looks. Use the context server for the record;
+    the brief files work alongside it.
+  </p>
+
+  <h2 id="server">The context server</h2>
+  <div class="status-line"><Status status="available" /></div>
+  <p>
+    <code>keel mcp serve</code> is an MCP server that your editor starts and talks to over standard input and
+    output. Nothing listens on a network port. It runs on your computer and doesn't need the Keel app to be open.
+    It gives the agent six tools:
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+      <tbody>{tools.map(([name, what]) => <tr><td><code>{name}</code></td><td>{what}</td></tr>)}</tbody>
+    </table>
+  </div>
+  <p>
+    Every read and search goes through the same place in Keel that records it, so a read from your editor looks
+    like any other in <a href={`${base}docs/read-record/`}>the read record</a>, marked with your editor's name.
+  </p>
+
+  <h3 id="command">The command your editor runs</h3>
+  <p>
+    The editor needs the full path to Keel's backend program, which is inside the app you installed. The program
+    takes <code>cli</code> first, then the command.
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Computer</th><th>Program</th></tr></thead>
+      <tbody>
+        <tr><td>macOS</td><td><code>/Applications/Keel.app/Contents/Resources/backend/keel-backend</code></td></tr>
+        <tr><td>Windows</td><td><code>resources\backend\keel-backend.exe</code> in the folder Keel is installed in</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    If you have added <code>.keel/bin</code> in your home folder to your <code>PATH</code>, you can use the shorter
+    form instead:
+  </p>
+  <pre><code>{onPath}</code></pre>
+
+  <h2 id="vscode">VS Code with GitHub Copilot</h2>
+  <ol>
+    <li>Open the repository you're working on in VS Code.</li>
+    <li>Create <code>.vscode/mcp.json</code> in it, or add Keel to the file if it already exists.</li>
+    <li>Paste the configuration for your computer, putting your own user name in place of <code>YOU</code> on Windows.</li>
+    <li>Open Copilot Chat in agent mode. Keel's tools appear in its tools list. VS Code may ask you to trust the server the first time it starts.</li>
+  </ol>
+  <p>macOS:</p>
+  <pre><code>{vscodeMac}</code></pre>
+  <p>Windows:</p>
+  <pre><code>{vscodeWin}</code></pre>
+  <p>
+    To use Keel in every workspace, put the same <code>servers</code> entry in your user MCP configuration instead
+    (in VS Code, run <strong>MCP: Open User Configuration</strong> from the Command Palette).
+  </p>
+
+  <h2 id="antigravity">Google Antigravity</h2>
+  <ol>
+    <li>Open the repository in Antigravity.</li>
+    <li>
+      Add Keel to <code>mcp_config.json</code>, either in the workspace's <code>.agents/</code> folder or, for every
+      workspace, in <code>.gemini/config/</code> in your home folder.
+    </li>
+    <li>Use the same program path as for VS Code. On Windows, write each backslash in the path twice.</li>
+    <li>Reload the workspace so Antigravity starts the server.</li>
+  </ol>
+  <pre><code>{antigravity}</code></pre>
+  <p class="notice small">
+    Antigravity's MCP settings have changed between versions. If Keel's tools don't appear, see
+    <a href={`${base}docs/troubleshooting/#tools-missing`}>Troubleshooting</a>.
+  </p>
+
+  <h2 id="setup-command">One-step setup</h2>
+  <div class="status-line"><Status status="planned" /></div>
+  <p>
+    For the beta, Keel writes this configuration for you, either with a setup command or with a VS Code extension,
+    so you won't need to copy paths by hand. Until then, use the steps above.
+  </p>
+
+  <h2 id="brief-files">Brief files</h2>
+  <div class="status-line"><Status status="available" /></div>
+  <p>
+    When you confirm a brief, Keel can also write it into the repository, where the agent reads it without being
+    asked:
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Target</th><th>Writes</th><th>Read by</th></tr></thead>
+      <tbody>
+        <tr><td><code>agents-md</code></td><td>a marked block in <code>AGENTS.md</code>, and the full context in <code>.keel/CONTEXT.md</code></td><td>Copilot and other agents that follow the <code>AGENTS.md</code> convention, Antigravity included</td></tr>
+        <tr><td><code>antigravity</code></td><td><code>.agents/rules/keel-*.md</code></td><td>Antigravity</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Keel only ever rewrites the text between its own markers, or files it marked as its own. Reads of these files
+    happen inside the editor, so the record shows the brief Keel wrote, not what the agent read from it afterwards.
+    Reads through the context server are recorded one by one.
+  </p>
+  <p>Next: <a href={`${base}docs/getting-started/`}>run your first task through Keel</a>.</p>
+</Docs>

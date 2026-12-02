@@ -1,0 +1,74 @@
+---
+/*
+ * The pieces of Keel and how a read travels, drawn from keelyard:
+ * desktop/README.md (Electron shell + frozen backend sidecar on loopback),
+ * dashboard/backend/run_desktop.py (one binary: backend and `keel` CLI),
+ * agentic-cli/src/agentic_cli/context/server.py (`keel mcp serve`, stdio),
+ * retrieval.py (the seam: fetch and search, one ledger row each) and tracker.py (tracker.db).
+ */
+---
+<figure class="diagram">
+  <svg viewBox="0 0 800 520" role="img" aria-labelledby="sys-t sys-d">
+    <title id="sys-t">Keel's architecture</title>
+    <desc id="sys-d">Your editor's agent talks to Keel's context server over MCP on stdio. The Keel desktop app talks to a local backend over loopback HTTP. Both run on the same Keel engine, where every read and search passes through one recording seam. The seam reads content from context sources and writes one row per read to the read record, a single SQLite file. The Context Trace page reads that record back.</desc>
+    <defs>
+      <marker id="sys-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head" /></marker>
+    </defs>
+
+    <rect class="dg-box" x="30" y="20" width="320" height="86" rx="10" />
+    <text class="dg-title" x="50" y="50">Your editor</text>
+    <text class="dg-text" x="50" y="72">VS Code with Copilot, or Antigravity</text>
+    <text class="dg-text" x="50" y="92">Its agent calls Keel's tools</text>
+
+    <rect class="dg-box" x="450" y="20" width="320" height="86" rx="10" />
+    <text class="dg-title" x="470" y="50">Keel desktop app</text>
+    <text class="dg-text" x="470" y="72">Electron window: Setup, Domains,</text>
+    <text class="dg-text" x="470" y="92">Context Trace</text>
+
+    <rect class="dg-zone" x="14" y="140" width="772" height="240" rx="14" />
+    <text class="dg-zone-label" x="30" y="163">Keel engine · one program, on your computer</text>
+
+    <rect class="dg-key" x="30" y="176" width="320" height="78" rx="10" />
+    <text class="dg-title" x="50" y="201">Context server</text>
+    <text class="dg-mono" x="50" y="222">keel mcp serve</text>
+    <text class="dg-text" x="50" y="242">MCP over stdio · six tools</text>
+
+    <rect class="dg-box" x="450" y="176" width="320" height="78" rx="10" />
+    <text class="dg-title" x="470" y="201">Local backend and CLI</text>
+    <text class="dg-text" x="470" y="222">FastAPI on 127.0.0.1</text>
+    <text class="dg-text" x="470" y="242">keel commands in any terminal</text>
+
+    <rect class="dg-key" x="30" y="284" width="560" height="76" rx="10" />
+    <text class="dg-title" x="50" y="308">Recording seam</text>
+    <text class="dg-text" x="50" y="328">Every read and search passes here and leaves one row</text>
+    <text class="dg-mono" x="50" y="348">retrieval.fetch · retrieval.search</text>
+
+    <rect class="dg-box" x="30" y="410" width="340" height="90" rx="10" />
+    <text class="dg-title" x="50" y="438">Context sources</text>
+    <text class="dg-mono" x="50" y="462">domain://  okf://  governance://</text>
+    <text class="dg-mono" x="50" y="484">repo://  confluence://  indexes</text>
+
+    <rect class="dg-key" x="430" y="410" width="340" height="90" rx="10" />
+    <text class="dg-title" x="450" y="438">Read record</text>
+    <text class="dg-mono" x="450" y="462">tracker.db</text>
+    <text class="dg-text" x="450" y="484">One SQLite file in your home folder</text>
+
+    <line class="dg-line" x1="190" y1="106" x2="190" y2="174" marker-end="url(#sys-ah)" />
+    <text class="dg-text" x="200" y="130">MCP, stdio</text>
+    <line class="dg-line" x1="610" y1="106" x2="610" y2="174" marker-end="url(#sys-ah)" />
+    <text class="dg-text" x="620" y="130">HTTP, loopback only</text>
+
+    <line class="dg-line" x1="190" y1="254" x2="190" y2="282" marker-end="url(#sys-ah)" />
+    <line class="dg-line" x1="520" y1="254" x2="520" y2="282" marker-end="url(#sys-ah)" />
+
+    <line class="dg-line" x1="190" y1="360" x2="190" y2="408" marker-end="url(#sys-ah)" />
+    <text class="dg-text" x="200" y="400">reads content</text>
+    <line class="dg-line" x1="520" y1="360" x2="520" y2="408" marker-end="url(#sys-ah)" />
+    <text class="dg-text" x="530" y="400">one row per read</text>
+
+    <line class="dg-line" x1="730" y1="410" x2="730" y2="256" marker-end="url(#sys-ah)" />
+    <text class="dg-text" x="720" y="314" text-anchor="end">Context Trace</text>
+    <text class="dg-text" x="720" y="332" text-anchor="end">reads it back</text>
+  </svg>
+  <figcaption>The editor and the app reach the same engine by different doors. Every read, from either, passes the one recording seam.</figcaption>
+</figure>

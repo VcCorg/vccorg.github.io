@@ -19,6 +19,10 @@ function build(env) {
 }
 const read = (dir, file) => fs.readFileSync(path.join(dir, file), "utf8");
 
+// Node strips TypeScript types on import from 22.18, which is why package.json asks for it.
+const { DOCS, NEXT_RELEASE } = await import("../src/data/docs.ts");
+const DOC_FILES = DOCS.map((d) => `docs/${d.slug ? `${d.slug}/` : ""}index.html`);
+
 const closed = build({});
 const open = build({ PUBLIC_WAITLIST_ENDPOINT: "https://forms.example.test/f/abc", PUBLIC_CONTACT_EMAIL: "hello@example.test" });
 const halfOpen = build({ PUBLIC_WAITLIST_ENDPOINT: "https://forms.example.test/f/abc" });
@@ -58,7 +62,7 @@ test("a custom-domain build resolves and points canonical URLs at the domain", (
 
 test("nothing is loaded from another site: no third-party scripts, styles, fonts or images", () => {
   for (const dir of [closed, open]) {
-    for (const file of ["index.html", "capabilities/index.html", "use-cases/index.html", "releases/index.html", "privacy/index.html", "404.html"]) {
+    for (const file of ["index.html", "capabilities/index.html", "use-cases/index.html", "releases/index.html", "privacy/index.html", "404.html", ...DOC_FILES]) {
       const html = read(dir, file);
       for (const { attr, value } of references(html)) {
         if (attr === "src") assert.ok(!/^(https?:)?\/\//.test(value), `${file}: ${value}`);
@@ -98,7 +102,7 @@ test("fully configured, the form posts to the endpoint with the fields we promis
 });
 
 test("every page has a title, a description and a canonical URL on the right host", () => {
-  for (const file of ["index.html", "capabilities/index.html", "use-cases/index.html", "privacy/index.html"]) {
+  for (const file of ["index.html", "capabilities/index.html", "use-cases/index.html", "privacy/index.html", ...DOC_FILES]) {
     const html = read(closed, file);
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<meta name="description" content="[^"]+"/);
@@ -265,4 +269,39 @@ test("the releases page lists prerequisites and install notes for each platform"
   const home = read(closed, "index.html");
   assert.match(home, /<section[^>]+id="before-you-install"/);
   assert.match(home, /href="\/releases\/#install"/);
+});
+
+test("every docs page is built, and is linked from the docs menu and the main navigation", () => {
+  for (const file of DOC_FILES) assert.ok(fs.existsSync(path.join(closed, file)), file);
+  for (const file of ["index.html", "privacy/index.html", "404.html", ...DOC_FILES]) {
+    assert.match(read(projectSite, file), /href="\/keelyard-web\/docs\/"/, file);
+  }
+  const menu = read(projectSite, "docs/install/index.html");
+  for (const d of DOCS) assert.ok(menu.includes(`href="/keelyard-web/docs/${d.slug ? `${d.slug}/` : ""}"`), d.slug || "overview");
+  assert.match(read(closed, "releases/index.html"), /href="\/docs\/install\/"/);
+});
+
+test("the architecture diagrams are inline, described for screen readers, and follow the theme", () => {
+  const html = read(closed, "docs/architecture/index.html");
+  const svgs = html.match(/<figure class="diagram"[^>]*>\s*<svg[\s\S]*?<\/svg>/g) ?? [];
+  assert.equal(svgs.length, 3);
+  for (const svg of svgs) {
+    assert.match(svg, /role="img"/);
+    assert.match(svg, /<title id="[^"]+">[^<]+<\/title>/);
+    assert.match(svg, /<desc id="[^"]+">[^<]{40,}<\/desc>/);
+    // Colours come from the site's CSS variables, so a fixed fill would vanish in one theme.
+    assert.ok(!/(fill|stroke)="#/.test(svg), "hard-coded colour");
+  }
+  // Each diagram's markers have their own id, so one can't pick up another's arrowheads.
+  const ids = [...html.matchAll(/<marker id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("docs mark what is still being built, and link no installers", () => {
+  const editors = read(closed, "docs/editors/index.html");
+  // One-step setup isn't in Keel yet: it may only appear under the planned badge.
+  const setup = editors.slice(editors.indexOf('id="setup-command"'), editors.indexOf('id="brief-files"'));
+  assert.ok(setup.includes(`Planned for ${NEXT_RELEASE}`), "setup command not marked planned");
+  assert.ok(!setup.includes("In Keel today"));
+  for (const file of DOC_FILES) assert.ok(!/href="[^"]*\.(dmg|exe)"/.test(read(closed, file)), file);
 });

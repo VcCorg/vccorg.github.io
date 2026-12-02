@@ -1,0 +1,79 @@
+---
+/*
+ * Checked against keelyard: dashboard/frontend/src/lib/nav.ts and lib/help.ts (page names),
+ * agentic-cli/src/agentic_cli/commands/context.py (`keel context intake|confirm|trace`),
+ * docs/CONTEXT_INTAKE.md and docs/CONTEXT_MCP.md.
+ */
+import Docs from "../../layouts/Docs.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+
+const intake = `keel context intake "Add rate limiting to the billing API. - [ ] Return 429 over 100 requests a minute" \\
+  --domain billing --file src/api/limits.py -w .`;
+const confirm = `keel context confirm ~/.keel/context/<id> -t agents-md -t antigravity -w .`;
+---
+<Docs slug="getting-started" title="Getting started" description="Run your first task through Keel: draft a brief, confirm it, let your editor's agent work from it, and see what it read.">
+  <p class="lede">
+    A first task takes about ten minutes once Keel is installed: a brief drafted from your request, confirmed by
+    you, used by the agent in your editor, and a record of what the agent read.
+  </p>
+
+  <h2 id="setup">1. Open Keel and run Setup</h2>
+  <p>
+    The first time Keel opens without a model, it starts on <strong>Get started</strong>. Work down the page. A
+    model is optional: without one Keel runs in test mode and its answers say so. You can add a cloud key, a
+    local model server or the built-in small model later.
+  </p>
+
+  <h2 id="context">2. Give Keel something to read</h2>
+  <p>
+    Keel's context lives in <em>domains</em>: one area of a product, with its repositories, documentation and
+    tickets. Create one under <strong>Products, Domains</strong>, or from the command line with
+    <code>keel domain</code>. Instructions Keel extracts wait for a person to approve them before any agent sees
+    them.
+  </p>
+  <p>You can skip this for a first try. A brief can point at files in your repository directly.</p>
+
+  <h2 id="editor">3. Connect your editor</h2>
+  <p>
+    Add Keel's context server to VS Code or Antigravity, as <a href={`${base}docs/editors/`}>Connect your
+    editor</a> describes.
+  </p>
+
+  <h2 id="task">4. Hand the agent a task through Keel</h2>
+  <p>In your editor's agent chat, ask for the work and tell the agent to use Keel. For example:</p>
+  <pre><code>Use Keel for this task. Start a Keel session, draft a brief for "Add rate limiting to the
+billing API, returning 429 over 100 requests a minute", and show me the gaps before you start.</code></pre>
+  <p>The agent then works through Keel's tools:</p>
+  <ol>
+    <li><code>session_start</code> opens a session for your editor and workspace.</li>
+    <li><code>intake_draft</code> lifts the goal, acceptance criteria, constraints and files from your request, and lists the gaps: anything an agent would otherwise guess.</li>
+    <li>You read the brief and the gaps. When you're happy, tell the agent to confirm it in your name; <code>intake_confirm</code> records who approved it.</li>
+    <li>The agent reads what it needs with <code>context_get</code> and <code>context_search</code>, and does the work.</li>
+    <li>When it's finished, <code>report_outcome</code> closes the session as completed, partial, failed or abandoned.</li>
+  </ol>
+  <p>
+    A brief with no goal or no acceptance criteria is blocked. Keel won't confirm it until the gap is filled, or
+    until you accept that gap by name, in which case the brief says so.
+  </p>
+
+  <h3 id="cli">The same flow from the command line</h3>
+  <p>
+    You can draft and confirm a brief yourself, from a terminal inside Keel, and have it written where your
+    editor's agent reads it:
+  </p>
+  <pre><code>{intake}</code></pre>
+  <p>
+    Read or edit the draft in <code>intake.json</code> in the folder it names, then confirm it. The
+    <code>-t</code> options choose which brief files to write:
+  </p>
+  <pre><code>{confirm}</code></pre>
+
+  <h2 id="record">5. See what the agent read</h2>
+  <p>
+    Open <strong>Quality, Context Trace</strong> in Keel. Each session lists every read and search the agent made,
+    with where it came from, how big it was and whether it was found. From a terminal, the same list:
+  </p>
+  <pre><code>keel context trace &lt;session-id&gt;</code></pre>
+  <p><a href={`${base}docs/read-record/`}>The read record</a> explains each column.</p>
+</Docs>

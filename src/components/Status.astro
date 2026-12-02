@@ -1,0 +1,10 @@
+---
+import { NEXT_RELEASE } from "../data/docs";
+
+interface Props {
+  /** "available": usable in Keel today. "planned": being built, named release. */
+  status: "available" | "planned";
+}
+const { status } = Astro.props;
+---
+<span class={`badge ${status}`}>{status === "available" ? "In Keel today" : `Planned for ${NEXT_RELEASE}`}</span>

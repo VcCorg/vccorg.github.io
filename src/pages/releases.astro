@@ -2,6 +2,8 @@
 import Base from "../layouts/Base.astro";
 import { BUILD, FIRST_RELEASE, INSTALL_NOTES, PHASES, PREREQUISITES } from "../data/releases";
 
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+
 const reported = BUILD.reported_at
   ? new Date(`${BUILD.reported_at}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   : null;
@@ -86,6 +88,10 @@ const ms = (n: number | null) => (n == null ? "–" : n >= 1000 ? `${(n / 1000).
       <p class="notice">
         Installers aren't public yet. They go public with the code at the public alpha, and signed installers
         arrive with version 1.0, which removes the first-launch steps below.
+      </p>
+      <p class="muted">
+        Step-by-step instructions, connecting VS Code or Antigravity, and troubleshooting are in the
+        <a href={`${base}docs/install/`}>install guide</a>.
       </p>
       <div class="grid three">
         {INSTALL_NOTES.map((note) => (
