@@ -1,0 +1,104 @@
+---
+/*
+ * Checked against keelyard: agentic-cli/src/agentic_cli/retrieval.py (the five outcomes, the
+ * registered schemes, one row per fetch), tracing.py, tracker.py (tracker.db),
+ * context/server.py (session rows, `auto` sessions, MAX_TEXT_CHARS) and docs/KEELTRACE.md.
+ */
+import Docs from "../../layouts/Docs.astro";
+import Status from "../../components/Status.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+
+const outcomes = [
+  ["resolved", "Keel asked the source and got content."],
+  ["missing", "Keel asked, and there is nothing at that address."],
+  ["refused", "Keel found content and chose not to serve it, for example unreviewed filler or a path outside its folder. A decision, not an absence."],
+  ["unavailable", "Keel couldn't ask: the source was unreachable or misconfigured. Never shown as empty."],
+  ["unsupported", "Keel has no reader for that kind of address."],
+];
+const schemes = [
+  ["domain://", "a file in a domain's reviewed context"],
+  ["okf://", "one concept from a domain's knowledge bundle (Open Knowledge Format)"],
+  ["governance://", "the governance policy that applies"],
+  ["repo://", "a file in a linked repository"],
+  ["confluence://", "a Confluence page, when Confluence is connected"],
+];
+---
+<Docs slug="read-record" title="The read record" description="What Keel records each time an agent reads context, where the record is kept, and how to read it.">
+  <p class="lede">
+    Each time an agent reads context through Keel, Keel writes one row: what was read, where from, how much, how
+    long it took, whether it was found, and which session it belongs to. When an agent's answer is wrong, you can
+    see what it was given.
+  </p>
+
+  <h2 id="row">What one row holds</h2>
+  <ul>
+    <li><strong>Source and address</strong>, such as <code>domain://billing/setup.md</code>.</li>
+    <li><strong>Outcome</strong>, one of the five below.</li>
+    <li><strong>Size</strong> in bytes, and how long the read took.</li>
+    <li><strong>Session</strong>, so every read in one task is listed together.</li>
+    <li>For reads from your editor, the <strong>editor's name</strong> and that it came through the context server.</li>
+  </ul>
+  <p>
+    A search writes a row too, with the question rather than an address. If a document is too large to hand to the
+    agent whole, the agent is told it was cut, and the row still records the full size.
+  </p>
+
+  <h3 id="outcomes">The five outcomes</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Outcome</th><th>Means</th></tr></thead>
+      <tbody>{outcomes.map(([o, m]) => <tr><td><code>{o}</code></td><td>{m}</td></tr>)}</tbody>
+    </table>
+  </div>
+  <p>
+    Keeping these apart is the point. A source that couldn't be reached is not a source with nothing to say, and
+    the record never makes one look like the other.
+  </p>
+
+  <h3 id="addresses">Addresses an agent can read</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Address starts with</th><th>Reads</th></tr></thead>
+      <tbody>{schemes.map(([s, m]) => <tr><td><code>{s}</code></td><td>{m}</td></tr>)}</tbody>
+    </table>
+  </div>
+
+  <h2 id="sessions">Sessions</h2>
+  <p>
+    A session is one task. Through the context server, it starts with <code>session_start</code> and ends with
+    <code>report_outcome</code>, which records how it ended (completed, partial, failed or abandoned) and the commit
+    it produced. An agent that reads before starting a session still gets one, started for it and marked as
+    automatic.
+  </p>
+
+  <h2 id="see">Seeing the record</h2>
+  <ul>
+    <li>In Keel: <strong>Quality, Context Trace</strong> lists recent sessions and, for each, its reads and how many bytes came from each source.</li>
+    <li>From a terminal: <code>keel context trace &lt;session-id&gt;</code> prints the same list and a summary.</li>
+  </ul>
+
+  <h2 id="where">Where it is kept</h2>
+  <p>
+    In one SQLite file on your computer, <code>.agent-cli-agentic/tracker.db</code> in your home folder. Keel doesn't
+    send it anywhere. Back it up or delete it like any other file; Keel creates a new one when it needs to.
+  </p>
+  <p>
+    The record holds addresses, sizes and outcomes, not the text that was read. Keeping the text as well is a
+    separate setting, off by default.
+  </p>
+
+  <h2 id="limits">What it doesn't see</h2>
+  <p>
+    Only reads that go through Keel are recorded. If your editor's agent opens a file itself, including the
+    <a href={`${base}docs/editors/#brief-files`}>brief files</a> Keel wrote, that read happens inside the editor and
+    the record can't see it. Ask the agent to read through Keel's tools to have it recorded.
+  </p>
+
+  <h2 id="coming">Coming for the beta</h2>
+  <div class="status-line"><Status status="planned" /></div>
+  <p>
+    A sessions table, so outcomes can be counted and compared across sessions, and safer handling when several
+    editors write to the record at once.
+  </p>
+</Docs>

@@ -1,0 +1,98 @@
+---
+/*
+ * Checked against keelyard main 2ad30a6: desktop/README.md, dashboard/backend/run_desktop.py,
+ * agentic-cli/src/agentic_cli/context/server.py, retrieval.py, tracing.py, tracker.py,
+ * admin/features.py, docs/CONTEXT_MCP.md, docs/CONTEXT_INTAKE.md and docs/KEELTRACE.md.
+ * The diagrams are in src/components/diagrams/ and carry the same list.
+ */
+import Docs from "../../layouts/Docs.astro";
+import Status from "../../components/Status.astro";
+import System from "../../components/diagrams/System.astro";
+import Session from "../../components/diagrams/Session.astro";
+import Delivery from "../../components/diagrams/Delivery.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Docs slug="architecture" title="Architecture" description="How Keel is built: one local engine, one recording seam, one SQLite read record, and the context server your editor talks to.">
+  <p class="lede">
+    Keel is one program that runs on your computer. Your editor and the Keel app reach it by different doors, and
+    every read either of them makes passes through one place that records it.
+  </p>
+
+  <System />
+
+  <h2 id="engine">One engine, three doors</h2>
+  <p>
+    The desktop app is an Electron window around a backend program that carries Keel's whole engine, so the
+    computer it runs on needs no Python. The same program is three things:
+  </p>
+  <ul>
+    <li><strong>The app's backend.</strong> The window starts it on a free port on <code>127.0.0.1</code> and talks to it over HTTP. It is never reachable from another machine.</li>
+    <li><strong>The <code>keel</code> command line.</strong> Keel writes a small launcher for it each time the app starts, so terminals inside the app can run <code>keel</code> commands.</li>
+    <li><strong>The context server.</strong> <code>keel mcp serve</code>, which your editor starts as its own process. It doesn't need the app to be open.</li>
+  </ul>
+
+  <h2 id="server">The context server</h2>
+  <p>
+    The server speaks MCP over standard input and output, the way editors start local tools, and offers six tools:
+    <code>session_start</code>, <code>intake_draft</code>, <code>intake_confirm</code>, <code>context_get</code>,
+    <code>context_search</code> and <code>report_outcome</code>. Three choices keep it dependable:
+  </p>
+  <ul>
+    <li><strong>Its output channel carries only the protocol.</strong> Any stray message, from Keel or from a program it starts, goes to the editor's log instead, so it can't corrupt the conversation with the editor.</li>
+    <li><strong>Programs it starts don't inherit the editor's input.</strong> On Windows, a child program holding that pipe can hang at startup, and the tool call with it.</li>
+    <li><strong>No tool call blocks the others.</strong> Each runs on its own worker, so one slow source doesn't stall the editor. The session travels with each call explicitly, so every read is filed under the right session even when several sessions share one server.</li>
+  </ul>
+
+  <h2 id="seam">The recording seam</h2>
+  <p>
+    Everything that puts text in front of an agent goes through one place in Keel: a fetch for an address, or a
+    search for a question. Readers are registered by kind of address, such as <code>domain://</code>,
+    <code>okf://</code>, <code>governance://</code>, <code>repo://</code> and <code>confluence://</code>, so adding a source
+    is one registration, not a new path around the recording.
+  </p>
+  <p>
+    Each fetch ends in one of five outcomes, resolved, missing, refused, unavailable or unsupported, and writes one
+    row. A reader that fails becomes "unavailable" rather than an error, and a row that can't be written never
+    fails the read: the record is there to explain the work, not to stop it.
+  </p>
+
+  <h2 id="record">The read record</h2>
+  <p>
+    Rows go into one SQLite file in your home folder, alongside the rest of Keel's history, grouped by session.
+    The Context Trace page and <code>keel context trace</code> read it back. It holds addresses, sizes, timings and
+    outcomes; keeping the text that was read is a separate store, off by default. More in
+    <a href={`${base}docs/read-record/`}>The read record</a>.
+  </p>
+
+  <h2 id="session">One task, start to finish</h2>
+  <Session />
+  <p>
+    The brief is confirmed by a named person before the agent works from it. A brief with no goal or no
+    acceptance criteria is blocked, unless that gap is accepted by name, and an accepted gap is written into the
+    brief.
+  </p>
+
+  <h2 id="delivery">How context reaches the agent</h2>
+  <Delivery />
+
+  <h2 id="features">What a fresh install turns on</h2>
+  <p>
+    The context builder, the context manager and the skill manager are always on. Keel's other parts, such as the
+    agent builder, build sessions and evaluation, are in the same program but switched off until an admin turns
+    them on, in the app or with <code>keel admin features</code>. A switched-off part's pages are hidden and its
+    actions are refused.
+  </p>
+
+  <h2 id="next">What's being built next</h2>
+  <div class="status-line"><Status status="planned" /></div>
+  <ul>
+    <li><strong>One-step editor setup.</strong> A setup command or a thin VS Code extension that writes the editor's configuration and starts the same engine, with no separate service to run.</li>
+    <li><strong>A sessions table.</strong> Session starts and ends are already written as rows, so the table can be built from them.</li>
+    <li><strong>Safer shared writes.</strong> Several editors writing to the record at once, without waiting on each other.</li>
+  </ul>
+  <p>
+    Later, with no date yet: the context server reachable over HTTP from the desktop app's backend, so an editor
+    can use the engine the app already has running.
+  </p>
+</Docs>
