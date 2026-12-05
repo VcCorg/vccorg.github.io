@@ -66,8 +66,8 @@ const note = (id: string) => INSTALL_NOTES.find((n) => n.id === id)!;
   <pre><code>keel doctor</code></pre>
   <p>
     Each time Keel starts it writes a small <code>keel</code> launcher into <code>.keel/bin</code> in your home
-    folder, pointing at the app you installed. Terminals opened inside Keel find it automatically. Terminals
-    elsewhere, and your editor, need its full path, or that folder on your <code>PATH</code>.
+    folder, pointing at the app you installed. Terminals opened inside Keel find it automatically. To connect your
+    editor, run <code>keel mcp setup</code> there; <a href={`${base}docs/editors/`}>Connect your editor</a> explains it.
   </p>
 
   <h2 id="files">Where Keel keeps things</h2>
@@ -77,7 +77,7 @@ const note = (id: string) => INSTALL_NOTES.find((n) => n.id === id)!;
       <tbody>
         <tr><td>Settings, roles, model keys and the command-line launcher</td><td><code>.keel/</code></td></tr>
         <tr><td>Briefs drafted by the context builder</td><td><code>.keel/context/</code></td></tr>
-        <tr><td>The read record, and Keel's other history</td><td><code>.agent-cli-agentic/tracker.db</code> (one SQLite file)</td></tr>
+        <tr><td>The read record, and Keel's other history</td><td>one SQLite file, <code>tracker.db</code>, in Keel's data folder</td></tr>
       </tbody>
     </table>
   </div>

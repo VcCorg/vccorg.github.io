@@ -1,6 +1,6 @@
 ---
 /*
- * Checked against keelyard main 2ad30a6: desktop/README.md, dashboard/backend/run_desktop.py,
+ * Checked against keelyard main 2ad30a6, and keel-agents/core (Dec 5) for tracker.py sessions and WAL: desktop/README.md, dashboard/backend/run_desktop.py,
  * agentic-cli/src/agentic_cli/context/server.py, retrieval.py, tracing.py, tracker.py,
  * admin/features.py, docs/CONTEXT_MCP.md, docs/CONTEXT_INTAKE.md and docs/KEELTRACE.md.
  * The diagrams are in src/components/diagrams/ and carry the same list.
@@ -87,9 +87,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   <h2 id="next">What's being built next</h2>
   <div class="status-line"><Status status="planned" /></div>
   <ul>
-    <li><strong>One-step editor setup.</strong> A setup command or a thin VS Code extension that writes the editor's configuration and starts the same engine, with no separate service to run.</li>
-    <li><strong>A sessions table.</strong> Session starts and ends are already written as rows, so the table can be built from them.</li>
-    <li><strong>Safer shared writes.</strong> Several editors writing to the record at once, without waiting on each other.</li>
+    <li><strong>A VS Code extension.</strong> A thin extension that sets Keel up and starts the same engine, with no separate service to run. Until then, <code>keel mcp setup</code> writes the editor's configuration.</li>
   </ul>
   <p>
     Later, with no date yet: the context server reachable over HTTP from the desktop app's backend, so an editor

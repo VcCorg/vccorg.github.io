@@ -1,8 +1,8 @@
 ---
 /*
- * Checked against keelyard: dashboard/frontend/src/lib/nav.ts and lib/help.ts (page names),
+ * Checked against keel-agents/core and keel-agents/dashboard (Dec 5): dashboard/frontend/src/lib/nav.ts and lib/help.ts (page names),
  * agentic-cli/src/agentic_cli/commands/context.py (`keel context intake|confirm|trace`),
- * docs/CONTEXT_INTAKE.md and docs/CONTEXT_MCP.md.
+ * commands/mcp.py (`keel mcp setup`), docs/CONTEXT_INTAKE.md and docs/CONTEXT_MCP.md.
  */
 import Docs from "../../layouts/Docs.astro";
 
@@ -36,8 +36,9 @@ const confirm = `keel context confirm ~/.keel/context/<id> -t agents-md -t antig
 
   <h2 id="editor">3. Connect your editor</h2>
   <p>
-    Add Keel's context server to VS Code or Antigravity, as <a href={`${base}docs/editors/`}>Connect your
-    editor</a> describes.
+    From a terminal inside Keel, run <code>keel mcp setup --check</code>. It adds Keel's context server to VS Code
+    and Antigravity and checks that it answers. Then restart your editor.
+    <a href={`${base}docs/editors/`}>Connect your editor</a> has the details, and how to run it from any terminal.
   </p>
 
   <h2 id="task">4. Hand the agent a task through Keel</h2>

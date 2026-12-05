@@ -41,10 +41,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
   <h3 id="tools-missing">Keel's tools don't appear in the editor</h3>
   <ul>
-    <li>Check the program path in your configuration points at the Keel you installed. On Windows, each backslash in the path is written twice.</li>
-    <li>Check the arguments start with <code>cli</code>: <code>["cli", "mcp", "serve"]</code>. Without it, the program starts Keel's backend instead of the context server.</li>
-    <li>If you used <code>keel</code> alone as the command, the editor needs <code>.keel/bin</code> in your home folder on its <code>PATH</code>. Editors started from the Dock or Start menu often don't see changes made in a terminal; use the full path instead.</li>
-    <li>Reload the editor window after changing the configuration, and look at the editor's MCP output for the server's own messages.</li>
+    <li>Run <code>keel mcp setup --check</code> again. It rewrites Keel's entry if it is wrong, and says whether the server answered.</li>
+    <li>Restart the editor, or reload its MCP servers, after setup. Then look at the editor's MCP output for the server's own messages.</li>
+    <li>If you edited the file by hand, check the command is Keel's engine program, not the folder of the same name that holds it, and that the arguments start with <code>cli</code>. On Windows, each backslash is written twice.</li>
+    <li>If the app is installed somewhere other than the default folder, pass it with <code>--engine</code>.</li>
   </ul>
 
   <h3 id="server-quits">The server starts, then the editor drops it</h3>

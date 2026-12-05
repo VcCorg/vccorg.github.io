@@ -299,9 +299,14 @@ test("the architecture diagrams are inline, described for screen readers, and fo
 
 test("docs mark what is still being built, and link no installers", () => {
   const editors = read(closed, "docs/editors/index.html");
-  // One-step setup isn't in Keel yet: it may only appear under the planned badge.
-  const setup = editors.slice(editors.indexOf('id="setup-command"'), editors.indexOf('id="brief-files"'));
-  assert.ok(setup.includes(`Planned for ${NEXT_RELEASE}`), "setup command not marked planned");
-  assert.ok(!setup.includes("In Keel today"));
+  // `keel mcp setup` has shipped; the VS Code extension hasn't.
+  const setup = editors.slice(editors.indexOf('id="setup-command"'), editors.indexOf('id="extension"'));
+  assert.ok(setup.includes("In Keel today"), "setup command not marked available");
+  assert.ok(!setup.includes(`Planned for ${NEXT_RELEASE}`));
+  const extension = editors.slice(editors.indexOf('id="extension"'), editors.indexOf('id="brief-files"'));
+  assert.ok(extension.includes(`Planned for ${NEXT_RELEASE}`), "extension not marked planned");
+  // The engine is the program inside the folder of the same name, not the folder.
+  assert.ok(editors.includes("keel-backend/keel-backend"));
+  for (const file of DOC_FILES) assert.ok(!read(closed, file).includes("agent-cli-agentic"), `internal name in ${file}`);
   for (const file of DOC_FILES) assert.ok(!/href="[^"]*\.(dmg|exe)"/.test(read(closed, file)), file);
 });
