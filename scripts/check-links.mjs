@@ -4,7 +4,7 @@ import { checkSite, releasePrefix } from "./site-checks.mjs";
 
 const dist = process.argv[2] || "dist";
 const base = process.env.BASE_PATH || "/";
-const site = process.env.SITE_URL || "https://vccorg.github.io";
+const site = process.env.SITE_URL || "https://keel-agents.github.io";
 const downloads = JSON.parse(fs.readFileSync(new URL("../src/data/downloads.json", import.meta.url), "utf8"));
 const prefix = releasePrefix(downloads);
 const problems = checkSite(dist, { base, site, allowHrefPrefixes: prefix ? [prefix] : [] });

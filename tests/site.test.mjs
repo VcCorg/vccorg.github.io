@@ -34,13 +34,13 @@ const customDomain = build({ SITE_URL: "https://keel.example.test" });
 const projectSite = build({ BASE_PATH: "/keelyard-web" });
 
 test("every internal link resolves on the organisation site, at the root", () => {
-  assert.deepEqual(checkSite(closed, { base: "/", site: "https://vccorg.github.io", allowHrefPrefixes: ALLOW }), []);
-  assert.deepEqual(checkSite(open, { base: "/", site: "https://vccorg.github.io", allowHrefPrefixes: ALLOW }), []);
+  assert.deepEqual(checkSite(closed, { base: "/", site: "https://keel-agents.github.io", allowHrefPrefixes: ALLOW }), []);
+  assert.deepEqual(checkSite(open, { base: "/", site: "https://keel-agents.github.io", allowHrefPrefixes: ALLOW }), []);
   assert.match(read(closed, "index.html"), /href="\/privacy\/"/);
 });
 
 test("built as a project site, every link carries the repository's path", () => {
-  assert.deepEqual(checkSite(projectSite, { base: "/keelyard-web", site: "https://vccorg.github.io", allowHrefPrefixes: ALLOW }), []);
+  assert.deepEqual(checkSite(projectSite, { base: "/keelyard-web", site: "https://keel-agents.github.io", allowHrefPrefixes: ALLOW }), []);
   assert.match(read(projectSite, "index.html"), /href="\/keelyard-web\/privacy\/"/);
 });
 
@@ -55,7 +55,7 @@ test("a link without the base path is caught (it would 404 on a project site)", 
   fs.mkdirSync(path.join(dir, "privacy"));
   fs.writeFileSync(path.join(dir, "privacy", "index.html"), "<p>x</p>");
   fs.writeFileSync(path.join(dir, "index.html"), '<a href="/privacy/">p</a><a href="#nope">n</a><script src="https://cdn.example/x.js"></script>');
-  const problems = checkSite(dir, { base: "/keelyard-web", site: "https://vccorg.github.io" });
+  const problems = checkSite(dir, { base: "/keelyard-web", site: "https://keel-agents.github.io" });
   assert.equal(problems.length, 3, problems.join("\n"));
 });
 
@@ -110,7 +110,7 @@ test("every page has a title, a description and a canonical URL on the right hos
     const html = read(closed, file);
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<meta name="description" content="[^"]+"/);
-    assert.match(html, /<link rel="canonical" href="https:\/\/vccorg\.github\.io\//);
+    assert.match(html, /<link rel="canonical" href="https:\/\/keel-agents\.github\.io\//);
   }
 });
 
@@ -335,7 +335,7 @@ test("a release link is allowed only under the given prefix, and never as a reso
   const prefix = "https://github.com/o/r/releases/download/";
   fs.writeFileSync(path.join(dir, "index.html"),
     `<a href="${prefix}v1/K.dmg">a</a><a href="https://github.com/o/other/x.dmg">b</a><img src="${prefix}v1/x.png">`);
-  const problems = checkSite(dir, { base: "/", site: "https://vccorg.github.io", allowHrefPrefixes: [prefix] });
+  const problems = checkSite(dir, { base: "/", site: "https://keel-agents.github.io", allowHrefPrefixes: [prefix] });
   assert.equal(problems.length, 2, problems.join("\n"));
 });
 
