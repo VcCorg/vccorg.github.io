@@ -1,13 +1,15 @@
 ---
 /*
- * Checked against keelyard: desktop/package.json (electron-builder targets),
+ * Checked against keel-agents/dashboard: desktop/package.json (electron-builder targets),
  * desktop/README.md, dashboard/backend/run_desktop.py (the ~/.keel/bin wrappers),
- * agentic-cli/src/agentic_cli/tracker.py (the ledger file) and README.md.
+ * and keel-agents/core's tracker.py (the ledger file) and README.md.
  * The prerequisites and per-platform steps are shared with the Releases page.
+ * The download links come from downloads.json, filled in by a tagged build.
  */
 import Docs from "../../layouts/Docs.astro";
 import Status from "../../components/Status.astro";
 import { INSTALL_NOTES, PREREQUISITES } from "../../data/releases";
+import { DOWNLOADS, megabytes } from "../../data/downloads";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const note = (id: string) => INSTALL_NOTES.find((n) => n.id === id)!;
@@ -28,21 +30,42 @@ const note = (id: string) => INSTALL_NOTES.find((n) => n.id === id)!;
   ))}
 
   <h2 id="get">Getting the installer</h2>
-  <p>
-    During the private beta, invited testers get a fixed beta build and a link to download it. The installers go
-    public with the code at the public alpha. The <a href={`${base}releases/`}>Releases page</a> has the dates.
-  </p>
-  <p>Pick the file for your computer:</p>
-  <div class="table-scroll">
-    <table>
-      <thead><tr><th>Computer</th><th>File</th></tr></thead>
-      <tbody>
-        <tr><td>Mac with Apple silicon (M1 or later)</td><td>the <code>.dmg</code> marked <code>arm64</code></td></tr>
-        <tr><td>Mac with an Intel processor</td><td>the <code>.dmg</code> marked <code>x64</code></td></tr>
-        <tr><td>Windows 10 or 11, 64-bit</td><td>the <code>.exe</code> installer</td></tr>
-      </tbody>
-    </table>
-  </div>
+  {DOWNLOADS.installers.length ? (
+    <>
+      <p>
+        Keel {DOWNLOADS.tag} is the current beta build. Download the file for your computer. The installers aren't
+        signed yet, so the first launch takes the extra step below.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Computer</th><th>Download</th><th>Size</th></tr></thead>
+          <tbody>
+            {DOWNLOADS.installers.map((i) => (
+              <tr><td>{i.label}</td><td><a href={i.url}>{i.file}</a></td><td>{megabytes(i.bytes)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  ) : (
+    <>
+      <p>
+        The beta build isn't out yet. When it is, its installers will be linked here. The
+        <a href={`${base}releases/`}>Releases page</a> has the dates.
+      </p>
+      <p>When it is, pick the file for your computer:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Computer</th><th>File</th></tr></thead>
+          <tbody>
+            <tr><td>Mac with Apple silicon (M1 or later)</td><td>the <code>.dmg</code> marked <code>arm64</code></td></tr>
+            <tr><td>Mac with an Intel processor</td><td>the other <code>.dmg</code></td></tr>
+            <tr><td>Windows 10 or 11, 64-bit</td><td>the <code>.exe</code> installer</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </>
+  )}
 
   <h2 id="macos">Install on macOS</h2>
   <ol>{note("install-macos").steps.map((s) => <li>{s}</li>)}</ol>

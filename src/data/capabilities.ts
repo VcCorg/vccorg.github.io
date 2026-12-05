@@ -113,7 +113,7 @@ export const PROSE: Record<string, Prose> = {
       "security-scan": { detail: "Flag skills that ask an agent to do something risky.", evidence: "agentic-cli/src/agentic_cli/skill_security.py" },
       "upstream-promotion": { detail: "Promote a skill a team improved back to the shared registry.", evidence: "agentic-cli/src/agentic_cli/skills_upstream.py" },
     },
-    cli: ["keel skill", "keel skill-registry", "keel skill upstream"],
+    cli: ["keel skill", "keel skill-registry"],
     dashboard: ["Skills", "Persona skills", "Skill trials"],
   },
   mcp: {

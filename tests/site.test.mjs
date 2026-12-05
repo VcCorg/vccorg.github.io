@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkSite, references } from "../scripts/site-checks.mjs";
+import { checkSite, references, releasePrefix, unknownCommands, htmlFiles } from "../scripts/site-checks.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -22,6 +22,10 @@ const read = (dir, file) => fs.readFileSync(path.join(dir, file), "utf8");
 // Node strips TypeScript types on import from 22.18, which is why package.json asks for it.
 const { DOCS, NEXT_RELEASE } = await import("../src/data/docs.ts");
 const DOC_FILES = DOCS.map((d) => `docs/${d.slug ? `${d.slug}/` : ""}index.html`);
+const KEEL_DOCS = JSON.parse(fs.readFileSync(path.join(root, "src/data/keel-docs.json"), "utf8"));
+const DOWNLOADS = JSON.parse(fs.readFileSync(path.join(root, "src/data/downloads.json"), "utf8"));
+const RELEASE = releasePrefix(DOWNLOADS);
+const ALLOW = RELEASE ? [RELEASE] : [];
 
 const closed = build({});
 const open = build({ PUBLIC_WAITLIST_ENDPOINT: "https://forms.example.test/f/abc", PUBLIC_CONTACT_EMAIL: "hello@example.test" });
@@ -30,13 +34,13 @@ const customDomain = build({ SITE_URL: "https://keel.example.test" });
 const projectSite = build({ BASE_PATH: "/keelyard-web" });
 
 test("every internal link resolves on the organisation site, at the root", () => {
-  assert.deepEqual(checkSite(closed, { base: "/", site: "https://vccorg.github.io" }), []);
-  assert.deepEqual(checkSite(open, { base: "/", site: "https://vccorg.github.io" }), []);
+  assert.deepEqual(checkSite(closed, { base: "/", site: "https://vccorg.github.io", allowHrefPrefixes: ALLOW }), []);
+  assert.deepEqual(checkSite(open, { base: "/", site: "https://vccorg.github.io", allowHrefPrefixes: ALLOW }), []);
   assert.match(read(closed, "index.html"), /href="\/privacy\/"/);
 });
 
 test("built as a project site, every link carries the repository's path", () => {
-  assert.deepEqual(checkSite(projectSite, { base: "/keelyard-web", site: "https://vccorg.github.io" }), []);
+  assert.deepEqual(checkSite(projectSite, { base: "/keelyard-web", site: "https://vccorg.github.io", allowHrefPrefixes: ALLOW }), []);
   assert.match(read(projectSite, "index.html"), /href="\/keelyard-web\/privacy\/"/);
 });
 
@@ -56,7 +60,7 @@ test("a link without the base path is caught (it would 404 on a project site)", 
 });
 
 test("a custom-domain build resolves and points canonical URLs at the domain", () => {
-  assert.deepEqual(checkSite(customDomain, { base: "/", site: "https://keel.example.test" }), []);
+  assert.deepEqual(checkSite(customDomain, { base: "/", site: "https://keel.example.test", allowHrefPrefixes: ALLOW }), []);
   assert.match(read(customDomain, "index.html"), /<link rel="canonical" href="https:\/\/keel\.example\.test\/"/);
 });
 
@@ -297,7 +301,7 @@ test("the architecture diagrams are inline, described for screen readers, and fo
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("docs mark what is still being built, and link no installers", () => {
+test("docs mark what is still being built", () => {
   const editors = read(closed, "docs/editors/index.html");
   // `keel mcp setup` has shipped; the VS Code extension hasn't.
   const setup = editors.slice(editors.indexOf('id="setup-command"'), editors.indexOf('id="extension"'));
@@ -308,5 +312,62 @@ test("docs mark what is still being built, and link no installers", () => {
   // The engine is the program inside the folder of the same name, not the folder.
   assert.ok(editors.includes("keel-backend/keel-backend"));
   for (const file of DOC_FILES) assert.ok(!read(closed, file).includes("agent-cli-agentic"), `internal name in ${file}`);
-  for (const file of DOC_FILES) assert.ok(!/href="[^"]*\.(dmg|exe)"/.test(read(closed, file)), file);
+});
+
+test("installers are linked only from this repository's release, and only once there is one", () => {
+  for (const file of htmlFiles(closed)) {
+    const links = [...read(closed, path.relative(closed, file)).matchAll(/href="([^"]*\.(?:dmg|exe))"/g)].map((m) => m[1]);
+    for (const link of links) {
+      assert.ok(RELEASE && link.startsWith(RELEASE), `${path.relative(closed, file)}: installer link ${link}`);
+    }
+  }
+  const install = read(closed, "docs/install/index.html");
+  const get = install.slice(install.indexOf('id="get"'), install.indexOf('id="macos"'));
+  if (DOWNLOADS.installers.length) {
+    for (const i of DOWNLOADS.installers) assert.ok(get.includes(`href="${i.url}"`), i.file);
+  } else {
+    assert.match(get, /isn.t out yet/);
+  }
+});
+
+test("a release link is allowed only under the given prefix, and never as a resource", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "keel-web-rel-"));
+  const prefix = "https://github.com/o/r/releases/download/";
+  fs.writeFileSync(path.join(dir, "index.html"),
+    `<a href="${prefix}v1/K.dmg">a</a><a href="https://github.com/o/other/x.dmg">b</a><img src="${prefix}v1/x.png">`);
+  const problems = checkSite(dir, { base: "/", site: "https://vccorg.github.io", allowHrefPrefixes: [prefix] });
+  assert.equal(problems.length, 2, problems.join("\n"));
+});
+
+test("every keel command a page shows is one Keel has, with options it takes", () => {
+  assert.ok(KEEL_DOCS.commands.some((c) => c.path === "mcp setup"), "command reference missing");
+  const problems = htmlFiles(closed).flatMap((file) =>
+    unknownCommands(fs.readFileSync(file, "utf8"), KEEL_DOCS.commands, KEEL_DOCS.groups.map((g) => g.name))
+      .map((p) => `${path.relative(closed, file)}: ${p}`));
+  assert.deepEqual(problems, []);
+});
+
+test("the command check catches a wrong command or option", () => {
+  const commands = [{ path: "mcp setup", options: ["--check"] }, { path: "context trace", options: [] }];
+  const html = '<code>keel mcp setup --check</code><code>keel mcp setup --nope</code><code>keel context</code>' +
+    '<code>keel bogus</code><pre><code>/A/keel-backend cli mcp setup --check\nkeel context trace &lt;id&gt;</code></pre>';
+  assert.deepEqual(unknownCommands(html, commands), ["keel mcp setup --nope", "keel bogus"]);
+  // A group outside the docs scope may be named alone, not used.
+  assert.deepEqual(unknownCommands("<code>keel skill</code><code>keel skill install x</code>", commands, ["skill"]),
+    ["keel skill install (add skill to keel-docs-groups.json)"]);
+});
+
+test("the docs data holds only the groups the site documents", () => {
+  const scope = JSON.parse(fs.readFileSync(new URL("../src/data/keel-docs-groups.json", import.meta.url), "utf8"));
+  const tops = new Set(KEEL_DOCS.commands.map((c) => c.path.split(" ")[0]));
+  assert.deepEqual([...tops].sort(), [...scope].sort());
+  for (const g of scope) assert.ok(KEEL_DOCS.groups.some((x) => x.name === g), `no such group: ${g}`);
+});
+
+test("editor setup shows the entry keel mcp setup writes", () => {
+  const editors = read(closed, "docs/editors/index.html");
+  const vscode = KEEL_DOCS.editors.find((e) => e.id === "vscode");
+  assert.ok(editors.includes(vscode.user_file));
+  assert.ok(editors.includes(KEEL_DOCS.engine.mac));
+  for (const arg of vscode.entry.args) assert.ok(editors.includes(`&quot;${arg}&quot;`) || editors.includes(`"${arg}"`), arg);
 });
