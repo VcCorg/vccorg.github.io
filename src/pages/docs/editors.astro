@@ -1,41 +1,29 @@
 ---
 /*
- * Checked against keelyard: docs/CONTEXT_MCP.md, agentic-cli/src/agentic_cli/context/server.py,
- * agentic-cli/src/agentic_cli/commands/mcp.py (`keel mcp serve`), docs/CONTEXT_INTAKE.md (targets),
- * dashboard/backend/run_desktop.py (multi-call `keel-backend cli`), desktop/package.json (resources/backend).
+ * Checked against keel-agents/core: agentic-cli/src/agentic_cli/commands/mcp.py (`keel mcp serve`,
+ * `keel mcp setup`), context/editors.py (the files and entries it writes), context/server.py,
+ * docs/CONTEXT_MCP.md and docs/CONTEXT_INTAKE.md (brief targets); keel-agents/dashboard:
+ * desktop/electron/main.ts (where the engine sits in the app). The paths are in src/data/editors.ts.
  */
 import Docs from "../../layouts/Docs.astro";
 import Status from "../../components/Status.astro";
+import { EDITOR_TARGETS, ENGINE } from "../../data/editors";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
-const vscodeMac = `{
-  "servers": {
-    "keel": {
-      "type": "stdio",
-      "command": "/Applications/Keel.app/Contents/Resources/backend/keel-backend",
-      "args": ["cli", "mcp", "serve", "--client", "vscode"]
-    }
-  }
-}`;
-const vscodeWin = `{
-  "servers": {
-    "keel": {
-      "type": "stdio",
-      "command": "C:\\\\Users\\\\YOU\\\\AppData\\\\Local\\\\Programs\\\\Keel\\\\resources\\\\backend\\\\keel-backend.exe",
-      "args": ["cli", "mcp", "serve", "--client", "vscode"]
-    }
-  }
-}`;
-const antigravity = `{
+const inApp = `keel mcp setup --check`;
+const macFull = `${ENGINE.mac} cli mcp setup --check`;
+const winFull = `& "$env:LOCALAPPDATA\\Programs\\Keel\\resources\\backend\\keel-backend\\keel-backend.exe" cli mcp setup --check`;
+const vscodeEntry = `{
   "mcpServers": {
     "keel": {
-      "command": "/Applications/Keel.app/Contents/Resources/backend/keel-backend",
-      "args": ["cli", "mcp", "serve", "--client", "antigravity"]
+      "type": "stdio",
+      "command": "${ENGINE.mac}",
+      "args": ["cli", "mcp", "serve", "--client", "vscode"],
+      "tools": ["*"]
     }
   }
 }`;
-const onPath = `{ "command": "keel", "args": ["mcp", "serve"] }`;
 const tools = [
   ["session_start", "Opens a session for your editor and workspace, and lists the context available to it."],
   ["intake_draft", "Turns your request into a brief and lists what the agent would otherwise have to guess."],
@@ -45,7 +33,7 @@ const tools = [
   ["report_outcome", "Ends the session as completed, partial, failed or abandoned, with the commit it produced."],
 ];
 ---
-<Docs slug="editors" title="Connect your editor" description="Connect VS Code with GitHub Copilot or Google Antigravity to Keel's context server, so every read your agent makes is recorded.">
+<Docs slug="editors" title="Connect your editor" description="Connect VS Code with GitHub Copilot or Google Antigravity to Keel's context server with one command, so every read your agent makes is recorded.">
   <p class="lede">
     Keel reaches your editor's agent in two ways. The context server answers the agent's requests and records each
     one. Brief files put a confirmed brief where the agent already looks. Use the context server for the record;
@@ -70,63 +58,59 @@ const tools = [
     like any other in <a href={`${base}docs/read-record/`}>the read record</a>, marked with your editor's name.
   </p>
 
-  <h3 id="command">The command your editor runs</h3>
+  <h2 id="setup-command">Set it up with one command</h2>
+  <div class="status-line"><Status status="available" /></div>
   <p>
-    The editor needs the full path to Keel's backend program, which is inside the app you installed. The program
-    takes <code>cli</code> first, then the command.
+    <code>keel mcp setup</code> adds Keel to VS Code and Antigravity at once. It adds one <code>keel</code> entry
+    to each editor's MCP settings and changes nothing else in them, and it is safe to run again. With
+    <code>--check</code> it also starts the server the way your editor will, and tells you whether it answered.
+  </p>
+  <p>From a terminal inside Keel:</p>
+  <pre><code>{inApp}</code></pre>
+  <p>From any other terminal, give the full path to the Keel you installed. On macOS:</p>
+  <pre><code>{macFull}</code></pre>
+  <p>On Windows, in PowerShell, if you kept the default install folder:</p>
+  <pre><code>{winFull}</code></pre>
+  <p>Then restart the editor, or reload its MCP servers. Keel's tools appear in the agent's tools list.</p>
+
+  <h3 id="setup-files">What it writes</h3>
+  <p>
+    By default the entry goes in your user settings, in your home folder, so every project you open gets it.
+    <code>--workspace</code> writes it into one repository instead.
   </p>
   <div class="table-scroll">
     <table>
-      <thead><tr><th>Computer</th><th>Program</th></tr></thead>
+      <thead><tr><th>Editor</th><th>User settings</th><th>One repository</th></tr></thead>
       <tbody>
-        <tr><td>macOS</td><td><code>/Applications/Keel.app/Contents/Resources/backend/keel-backend</code></td></tr>
-        <tr><td>Windows</td><td><code>resources\backend\keel-backend.exe</code> in the folder Keel is installed in</td></tr>
+        {EDITOR_TARGETS.map((t) => (
+          <tr><td>{t.name}</td><td><code>{t.userFile}</code></td><td><code>{t.workspaceFile}</code></td></tr>
+        ))}
       </tbody>
     </table>
   </div>
+  {EDITOR_TARGETS.filter((t) => t.note).map((t) => <p class="notice small">{t.note}</p>)}
+
+  <h3 id="setup-options">Other options</h3>
+  <ul>
+    <li><code>keel mcp setup vscode</code> or <code>keel mcp setup antigravity</code> sets up one editor.</li>
+    <li><code>--dry-run</code> shows what would change and writes nothing.</li>
+    <li><code>--engine</code> points the editor at another Keel, such as an app installed in another folder.</li>
+    <li><code>--remove</code> takes Keel out of the editor's settings again.</li>
+  </ul>
+
+  <h3 id="by-hand">Adding it by hand</h3>
   <p>
-    If you have added <code>.keel/bin</code> in your home folder to your <code>PATH</code>, you can use the shorter
-    form instead:
+    If you'd rather edit the file yourself, add an entry like this one, for VS Code on macOS, to the user file in
+    the table above. The editor starts Keel's engine, which is inside the app, and the arguments start with
+    <code>cli</code>. On Windows the engine is <code>{ENGINE.windows}</code>, with each backslash written twice in
+    the file. Antigravity takes the same entry without <code>type</code> and <code>tools</code>.
   </p>
-  <pre><code>{onPath}</code></pre>
+  <pre><code>{vscodeEntry}</code></pre>
 
-  <h2 id="vscode">VS Code with GitHub Copilot</h2>
-  <ol>
-    <li>Open the repository you're working on in VS Code.</li>
-    <li>Create <code>.vscode/mcp.json</code> in it, or add Keel to the file if it already exists.</li>
-    <li>Paste the configuration for your computer, putting your own user name in place of <code>YOU</code> on Windows.</li>
-    <li>Open Copilot Chat in agent mode. Keel's tools appear in its tools list. VS Code may ask you to trust the server the first time it starts.</li>
-  </ol>
-  <p>macOS:</p>
-  <pre><code>{vscodeMac}</code></pre>
-  <p>Windows:</p>
-  <pre><code>{vscodeWin}</code></pre>
-  <p>
-    To use Keel in every workspace, put the same <code>servers</code> entry in your user MCP configuration instead
-    (in VS Code, run <strong>MCP: Open User Configuration</strong> from the Command Palette).
-  </p>
-
-  <h2 id="antigravity">Google Antigravity</h2>
-  <ol>
-    <li>Open the repository in Antigravity.</li>
-    <li>
-      Add Keel to <code>mcp_config.json</code>, either in the workspace's <code>.agents/</code> folder or, for every
-      workspace, in <code>.gemini/config/</code> in your home folder.
-    </li>
-    <li>Use the same program path as for VS Code. On Windows, write each backslash in the path twice.</li>
-    <li>Reload the workspace so Antigravity starts the server.</li>
-  </ol>
-  <pre><code>{antigravity}</code></pre>
-  <p class="notice small">
-    Antigravity's MCP settings have changed between versions. If Keel's tools don't appear, see
-    <a href={`${base}docs/troubleshooting/#tools-missing`}>Troubleshooting</a>.
-  </p>
-
-  <h2 id="setup-command">One-step setup</h2>
+  <h2 id="extension">VS Code extension</h2>
   <div class="status-line"><Status status="planned" /></div>
   <p>
-    For the beta, Keel writes this configuration for you, either with a setup command or with a VS Code extension,
-    so you won't need to copy paths by hand. Until then, use the steps above.
+    A small VS Code extension that sets Keel up for you. Until it arrives, use the command above.
   </p>
 
   <h2 id="brief-files">Brief files</h2>
