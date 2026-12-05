@@ -1,9 +1,9 @@
 ---
 /*
  * Checked against keel-agents/core: agentic-cli/src/agentic_cli/commands/mcp.py (`keel mcp serve`,
- * `keel mcp setup`), context/editors.py (the files and entries it writes), context/server.py,
- * docs/CONTEXT_MCP.md and docs/CONTEXT_INTAKE.md (brief targets); keel-agents/dashboard:
- * desktop/electron/main.ts (where the engine sits in the app). The paths are in src/data/editors.ts.
+ * `keel mcp setup`), context/server.py, docs/CONTEXT_MCP.md and docs/CONTEXT_INTAKE.md (brief
+ * targets). The files, entries and engine paths come from keel-docs.json (`keel docs export`),
+ * through src/data/editors.ts.
  */
 import Docs from "../../layouts/Docs.astro";
 import Status from "../../components/Status.astro";
@@ -13,17 +13,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
 const inApp = `keel mcp setup --check`;
 const macFull = `${ENGINE.mac} cli mcp setup --check`;
-const winFull = `& "$env:LOCALAPPDATA\\Programs\\Keel\\resources\\backend\\keel-backend\\keel-backend.exe" cli mcp setup --check`;
-const vscodeEntry = `{
-  "mcpServers": {
-    "keel": {
-      "type": "stdio",
-      "command": "${ENGINE.mac}",
-      "args": ["cli", "mcp", "serve", "--client", "vscode"],
-      "tools": ["*"]
-    }
-  }
-}`;
+// PowerShell spelling of the default Windows engine path.
+const winFull = `& "${ENGINE.windows.replace("%LOCALAPPDATA%", "$env:LOCALAPPDATA")}" cli mcp setup --check`;
+const vscode = EDITOR_TARGETS.find((t) => t.id === "vscode")!;
+const vscodeEntry = JSON.stringify({ [vscode.key]: { keel: vscode.entry } }, null, 2);
 const tools = [
   ["session_start", "Opens a session for your editor and workspace, and lists the context available to it."],
   ["intake_draft", "Turns your request into a brief and lists what the agent would otherwise have to guess."],
@@ -103,7 +96,8 @@ const tools = [
     If you'd rather edit the file yourself, add an entry like this one, for VS Code on macOS, to the user file in
     the table above. The editor starts Keel's engine, which is inside the app, and the arguments start with
     <code>cli</code>. On Windows the engine is <code>{ENGINE.windows}</code>, with each backslash written twice in
-    the file. Antigravity takes the same entry without <code>type</code> and <code>tools</code>.
+    the file. Antigravity takes the same entry without <code>type</code> and <code>tools</code>. The
+    <code>env</code> settings keep the engine's output in UTF-8 on Windows.
   </p>
   <pre><code>{vscodeEntry}</code></pre>
 

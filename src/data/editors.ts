@@ -1,15 +1,34 @@
 /**
- * Where `keel mcp setup` writes each editor's entry, and the program the editor
- * starts. Hand-copied from keel-agents/core, agentic-cli/src/agentic_cli/context/
- * editors.py (`target_for`, `desktop_install_candidates`) and the desktop app's
- * electron/main.ts (`resolveBackend`), checked Dec 5, 2026.
+ * Facts about Keel's command line and editor setup, read from keel-docs.json.
  *
- * Kept as data, apart from the page's words, so that the nightly build can
- * regenerate this one file from the code instead of a person copying it again.
+ * That file is written by `keel docs export` in keel-agents/core and carried
+ * here by the dashboard nightly in a pull request, so nobody copies these by
+ * hand. Pages take their facts from here and keep their own words; the site
+ * test fails if a page names a `keel` command or option the file doesn't have.
  */
+import docs from "./keel-docs.json" with { type: "json" };
+
+export interface KeelCommand {
+  path: string;
+  summary: string;
+  options: string[];
+  arguments: string[];
+  feature: string | null;
+  on_by_default: boolean;
+}
+
+interface ExportedEditor {
+  id: string;
+  label: string;
+  user_file: string;
+  workspace_file: string;
+  key: string;
+  note: string;
+  entry: Record<string, unknown>;
+}
 
 export interface EditorTarget {
-  id: "vscode" | "antigravity";
+  id: string;
   name: string;
   /** The user file `keel mcp setup` writes, relative to your home folder. */
   userFile: string;
@@ -18,28 +37,27 @@ export interface EditorTarget {
   /** The top-level key the entry goes under. */
   key: string;
   note?: string;
+  /** The entry the setup writes, for the desktop app on macOS. */
+  entry: Record<string, unknown>;
 }
 
-export const EDITOR_TARGETS: EditorTarget[] = [
-  {
-    id: "vscode",
-    name: "VS Code with GitHub Copilot",
-    userFile: ".copilot/mcp-config.json",
-    workspaceFile: ".mcp.json",
-    key: "mcpServers",
-    note: "VS Code reads a repository's .mcp.json only with the setting chat.mcp.workspaceRootConfig.enabled turned on.",
-  },
-  {
-    id: "antigravity",
-    name: "Google Antigravity",
-    userFile: ".gemini/config/mcp_config.json",
-    workspaceFile: ".agents/mcp_config.json",
-    key: "mcpServers",
-  },
-];
+/** The site's names for each editor; the rest comes from the export. */
+const NAMES: Record<string, string> = {
+  vscode: "VS Code with GitHub Copilot",
+  antigravity: "Google Antigravity",
+};
+
+export const COMMANDS: KeelCommand[] = docs.commands as KeelCommand[];
+
+export const EDITOR_TARGETS: EditorTarget[] = (docs.editors as ExportedEditor[]).map((e) => ({
+  id: e.id,
+  name: NAMES[e.id] ?? e.label,
+  userFile: e.user_file,
+  workspaceFile: e.workspace_file,
+  key: e.key,
+  note: e.note || undefined,
+  entry: e.entry,
+}));
 
 /** The engine inside the desktop app: a folder holding a program of the same name. */
-export const ENGINE = {
-  mac: "/Applications/Keel.app/Contents/Resources/backend/keel-backend/keel-backend",
-  windows: "%LOCALAPPDATA%\\Programs\\Keel\\resources\\backend\\keel-backend\\keel-backend.exe",
-};
+export const ENGINE: { mac: string; windows: string } = docs.engine;
